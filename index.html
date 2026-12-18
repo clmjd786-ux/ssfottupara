@@ -1646,6 +1646,23 @@ textarea.report-preview { display: block; width: 100%; min-height: 180px; resize
   color: var(--ink-2);
 }
 
+.badge.bday-today {
+  background: var(--coral-soft);
+  color: var(--coral);
+  border-color: var(--coral-border);
+}
+.badge.bday-upcoming {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border-color: var(--amber-border);
+}
+.auto-age-pill {
+  margin-left: 6px;
+  font-size: 10px;
+  padding: 2px 7px;
+  vertical-align: middle;
+}
+
 @media (max-width: 760px) {
   .sidebar {
     position: fixed;
@@ -1912,7 +1929,7 @@ textarea.report-preview { display: block; width: 100%; min-height: 180px; resize
             </div>
             <div class="hero-actions">
               <button type="button" class="btn hero-btn primary-glow" onclick="openModal('programModal')">+ Add Program</button>
-              <button type="button" class="btn hero-btn" onclick="openModal('memberModal')">+ Add Member</button>
+              <button type="button" class="btn hero-btn" onclick="openMemberModal()">+ Add Member</button>
               <button type="button" class="btn hero-btn" onclick="openCommandPalette()">Search (Ctrl+K)</button>
             </div>
           </div>
@@ -1931,7 +1948,7 @@ textarea.report-preview { display: block; width: 100%; min-height: 180px; resize
           <div class="stat">
             <div class="stat-top"><small>Total Members</small><span class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg></span></div>
             <strong id="dashMembers">—</strong>
-            <span class="sub">Active unit members &amp; student entries</span>
+            <span class="sub">Active SSF Ottupara Unit members</span>
           </div>
           <div class="stat">
             <div class="stat-top"><small>Programs</small><span class="stat-icon teal"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span></div>
@@ -2193,13 +2210,13 @@ textarea.report-preview { display: block; width: 100%; min-height: 180px; resize
       <!-- MEMBERS VIEW -->
       <section id="view-members" class="view">
         <div class="section-head">
-          <div><h1>Members</h1><p>Member directory · <b id="memberCount">0</b> total entries</p></div>
+          <div><h1>Members</h1><p>SSF Ottupara Unit members · <b id="memberCount">0</b> unit members</p></div>
           <div class="tools" style="margin-bottom:0">
             <div class="view-switch" role="group" aria-label="Member view mode">
               <button type="button" id="memberViewCardsBtn" class="active" onclick="setMemberViewMode('cards')">Cards</button>
               <button type="button" id="memberViewTableBtn" onclick="setMemberViewMode('table')">Table</button>
             </div>
-            <button class="btn primary" onclick="openModal('memberModal')">Add Member</button>
+            <button class="btn primary" onclick="openMemberModal()">Add Member</button>
           </div>
         </div>
         <div class="panel" style="margin-bottom:16px">
@@ -2208,7 +2225,7 @@ textarea.report-preview { display: block; width: 100%; min-height: 180px; resize
           </label>
         </div>
         <div class="tools">
-          <input id="memberSearch" class="field" placeholder="Search members by name, role, age, class, phone" oninput="renderMembers()">
+          <input id="memberSearch" class="field" placeholder="Search unit members by name, role, DOB, age, class, phone" oninput="renderMembers()">
           <button class="btn" onclick="fetchMembers(true)">Refresh</button>
         </div>
         <div id="memberGrid" class="grid"></div>
@@ -2472,18 +2489,19 @@ textarea.report-preview { display: block; width: 100%; min-height: 180px; resize
 <div id="memberModal" class="modal-backdrop" onclick="backdrop(event,'memberModal')">
   <div class="modal">
     <div class="modal-head"><h2>Add Member</h2><button class="iconbtn" onclick="closeModal('memberModal')">×</button></div>
-    <form id="memberForm" onsubmit="addMember(event)">
+    <form id="memberForm">
       <div class="form-grid">
         <label class="form-field">Name<input id="memberName" class="field" required maxlength="80"></label>
         <label class="form-field">Phone<input id="memberPhone" class="field" required inputmode="tel"></label>
         <label class="form-field full">Role<input id="memberRole" class="field" required maxlength="80" placeholder="e.g. Unit Secretary, Executive Member"></label>
-        <label class="form-field">Age (വയസ്സ്)<input id="memberAge" class="field" type="number" min="1" max="120" placeholder="e.g. 19"></label>
-        <label class="form-field">Class / Study Level (ക്ലാസ്സ്)<input id="memberClass" class="field" maxlength="80" placeholder="e.g. +2 / Degree / Madrasa 9"></label>
+        <label class="form-field">Date of Birth (DOB)<input id="memberDob" class="field" type="date"></label>
+        <label class="form-field"><span>Age (വയസ്സ്)<span id="memberDobAutoBadge" class="badge teal auto-age-pill" hidden>Auto-calculated from DOB</span></span><input id="memberAge" class="field" type="number" min="0" max="130" placeholder="Auto or manual"></label>
+        <label class="form-field full">Class / Study Level (ക്ലാസ്സ്)<input id="memberClass" class="field" maxlength="80" placeholder="e.g. +2 / Degree / Madrasa 9"></label>
         <label class="form-field full">Photo<input id="memberPhotoFile" class="field" type="file" accept="image/*"><img id="memberPhotoPreview" class="avatar" hidden alt="Preview"></label>
       </div>
       <div class="form-actions">
         <button type="button" class="btn" onclick="closeModal('memberModal')">Cancel</button>
-        <button class="btn primary">Add member</button>
+        <button id="saveMemberBtn" type="submit" class="btn primary">Add member</button>
       </div>
     </form>
   </div>
@@ -2492,18 +2510,19 @@ textarea.report-preview { display: block; width: 100%; min-height: 180px; resize
 <div id="editMemberModal" class="modal-backdrop" onclick="backdrop(event,'editMemberModal')">
   <div class="modal">
     <div class="modal-head"><h2>Edit Member Details</h2><button class="iconbtn" onclick="closeModal('editMemberModal')">×</button></div>
-    <form id="editMemberForm" onsubmit="saveEditedMember(event)">
+    <form id="editMemberForm">
       <div class="form-grid">
         <label class="form-field">Name<input id="editMemberName" class="field" required maxlength="80"></label>
         <label class="form-field">Phone<input id="editMemberPhone" class="field" required inputmode="tel"></label>
         <label class="form-field full">Role<input id="editMemberRole" class="field" required maxlength="80"></label>
-        <label class="form-field">Age (വയസ്സ്)<input id="editMemberAge" class="field" type="number" min="1" max="120" placeholder="e.g. 19"></label>
-        <label class="form-field">Class / Study Level (ക്ലാസ്സ്)<input id="editMemberClass" class="field" maxlength="80" placeholder="e.g. +2 / Degree / Madrasa 9"></label>
+        <label class="form-field">Date of Birth (DOB)<input id="editMemberDob" class="field" type="date"></label>
+        <label class="form-field"><span>Age (വയസ്സ്)<span id="editMemberDobAutoBadge" class="badge teal auto-age-pill" hidden>Auto-calculated from DOB</span></span><input id="editMemberAge" class="field" type="number" min="0" max="130" placeholder="Auto or manual"></label>
+        <label class="form-field full">Class / Study Level (ക്ലാസ്സ്)<input id="editMemberClass" class="field" maxlength="80" placeholder="e.g. +2 / Degree / Madrasa 9"></label>
         <label class="form-field full">Update Photo (optional)<input id="editMemberPhotoFile" class="field" type="file" accept="image/*"><img id="editMemberPhotoPreview" class="avatar" hidden alt="Member photo preview"></label>
       </div>
       <div class="form-actions">
         <button type="button" class="btn" onclick="closeModal('editMemberModal')">Cancel</button>
-        <button class="btn primary">Save changes</button>
+        <button id="saveEditMemberBtn" type="submit" class="btn primary">Save changes</button>
       </div>
     </form>
   </div>
@@ -2906,7 +2925,7 @@ const OFFICIAL_UNIT_COMMITTEE = Object.freeze({
 let students = [], members = [], programs = [], committees = [], sessions = [], programReports = [], payments = [];
 let filterStudents = 'all', pendingSentStudent = null, currentReportProgram = null, memberPhotoData = '', syncTimer = null;
 let reportPhotoRequestId = 0, reportPhotoLoading = false;
-let addingProgram = false, savingCommittee = false, savingMeeting = false, editingCommitteeTarget = null;
+let addingProgram = false, savingCommittee = false, savingMeeting = false, savingMember = false, savingEditMember = false, editingCommitteeTarget = null;
 let programGroupOpen = { ongoing: true, upcoming: true, completed: true };
 let reportExternalNames = [], reportExtras = [], reportPhotoData = '', reportExpenseRowSeed = 0, reportPreviewDirty = false;
 let editingMemberTarget = null, editMemberPhotoData = '', memberViewMode = 'cards', currentProfileMember = null;
@@ -3328,19 +3347,18 @@ async function fetchMembers(manual = false) {
   }
 }
 
-/* Member Metadata (Age & Class + Edit Overrides in localStorage & Backend) */
+/* Member Metadata (DOB, Age & Class + Edit Overrides in localStorage & Backend) */
 function readMemberMeta() { return readObject(storageGet(MEMBER_META_KEY, '{}'), {}); }
 function writeMemberMeta(map) { return storageSet(MEMBER_META_KEY, JSON.stringify(map)); }
 function memberIdentityKey(name, phone) { return `id:${String(name || '').trim().toLowerCase()}|${phoneDigits(phone || '')}`; }
 function memberMetaKeyFor(member) {
-  if (member?.isRegisteredStudent) return `student:${String(member.row ?? memberIdentityKey(member.name, member.phone))}`;
   if (member?.row !== undefined && member?.row !== null && String(member.row) !== '') return `row:${String(member.row)}`;
   return memberIdentityKey(member?.name, member?.phone);
 }
 function lookupMemberMeta(member) {
   const map = readMemberMeta(), primary = memberMetaKeyFor(member), fallback = memberIdentityKey(member?.name, member?.phone);
   if (map[primary]) return map[primary];
-  if (!member?.isRegisteredStudent && map[fallback]) {
+  if (map[fallback]) {
     map[primary] = { ...map[fallback] };
     writeMemberMeta(map);
     return map[primary];
@@ -3348,25 +3366,113 @@ function lookupMemberMeta(member) {
   return null;
 }
 
+function parseIsoDob(value) {
+  const iso = normalizeIsoDate(value);
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d) || y < 1900 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(y, m - 1, d);
+  if (!Number.isFinite(dt.getTime()) || dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (dt > today) return null;
+  return { iso, year: y, month: m, day: d, date: dt };
+}
+
+function calculateAgeFromDob(dobStr) {
+  const parsed = parseIsoDob(dobStr);
+  if (!parsed) return '';
+  const now = new Date();
+  let age = now.getFullYear() - parsed.year;
+  const mDiff = (now.getMonth() + 1) - parsed.month;
+  if (mDiff < 0 || (mDiff === 0 && now.getDate() < parsed.day)) {
+    age--;
+  }
+  return age >= 0 && age <= 130 ? String(age) : '';
+}
+
+function formatDobDisplay(dobStr) {
+  const parsed = parseIsoDob(dobStr);
+  if (!parsed) return '';
+  return formatDisplayDate(parsed.iso, '');
+}
+
+function memberBirthdayStatus(dobStr) {
+  const parsed = parseIsoDob(dobStr);
+  if (!parsed) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let nextBday = new Date(now.getFullYear(), parsed.month - 1, parsed.day);
+  if (parsed.month === 2 && parsed.day === 29 && nextBday.getMonth() !== 1) {
+    nextBday = new Date(now.getFullYear(), 1, 28);
+  }
+  if (nextBday < today) {
+    nextBday = new Date(now.getFullYear() + 1, parsed.month - 1, parsed.day);
+    if (parsed.month === 2 && parsed.day === 29 && nextBday.getMonth() !== 1) {
+      nextBday = new Date(now.getFullYear() + 1, 1, 28);
+    }
+  }
+  const diffDays = Math.round((nextBday.getTime() - today.getTime()) / 86400000);
+  if (diffDays === 0) return { type: 'today', days: 0, label: 'Birthday Today' };
+  if (diffDays > 0 && diffDays <= 7) return { type: 'upcoming', days: diffDays, label: diffDays === 1 ? 'Upcoming Birthday · Tomorrow' : `Upcoming Birthday · ${diffDays}d` };
+  return null;
+}
+
+function syncMemberDobAge(dobId, ageId, badgeId) {
+  const dobEl = $(dobId), ageEl = $(ageId), badgeEl = $(badgeId);
+  if (!dobEl || !ageEl) return;
+  const calc = calculateAgeFromDob(dobEl.value);
+  if (calc !== '') {
+    ageEl.value = calc;
+    if (badgeEl) badgeEl.hidden = false;
+  } else {
+    if (badgeEl) badgeEl.hidden = true;
+  }
+}
+
+function openMemberModal() {
+  $('memberForm')?.reset();
+  memberPhotoData = '';
+  if ($('memberPhotoPreview')) $('memberPhotoPreview').hidden = true;
+  if ($('memberDobAutoBadge')) $('memberDobAutoBadge').hidden = true;
+  const today = financeToday();
+  if ($('memberDob')) $('memberDob').max = today;
+  openModal('memberModal');
+}
+
 async function addMember(event) {
   event.preventDefault();
+  if (savingMember) return;
   const name = $('memberName').value.trim(), phone = $('memberPhone').value.trim(), role = $('memberRole').value.trim();
-  const age = $('memberAge').value.trim(), studentClass = $('memberClass').value.trim();
+  const parsedDob = parseIsoDob($('memberDob')?.value || '');
+  const dob = parsedDob ? parsedDob.iso : '';
+  const age = dob ? calculateAgeFromDob(dob) : $('memberAge').value.trim();
+  const studentClass = $('memberClass').value.trim();
   if (!name || !phone || !role) return;
-  const meta = readMemberMeta();
-  meta[memberIdentityKey(name, phone)] = { name, phone, role, age, studentClass, updatedAt: new Date().toISOString() };
-  writeMemberMeta(meta);
+
+  const btn = $('saveMemberBtn'), origText = btn ? btn.textContent : 'Add member';
+  savingMember = true;
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
   try {
-    await readResponse(adminApi({ action: 'addMember', name, phone, role, age, studentClass, photo: memberPhotoData }));
-    closeModal('memberModal');
-    $('memberForm').reset();
-    memberPhotoData = '';
-    $('memberPhotoPreview').hidden = true;
-    await fetchMembers();
-    renderRecentActivity();
-    showToast('Member added');
-  } catch {
-    showToast('Could not add member. Confirm Apps Script access.', true);
+    const meta = readMemberMeta();
+    meta[memberIdentityKey(name, phone)] = { name, phone, role, dob, age, studentClass, updatedAt: new Date().toISOString() };
+    writeMemberMeta(meta);
+    try {
+      await readResponse(adminApi({ action: 'addMember', name, phone, role, dob, age, studentClass, photo: memberPhotoData }));
+      closeModal('memberModal');
+      $('memberForm').reset();
+      memberPhotoData = '';
+      if ($('memberPhotoPreview')) $('memberPhotoPreview').hidden = true;
+      if ($('memberDobAutoBadge')) $('memberDobAutoBadge').hidden = true;
+      await fetchMembers();
+      renderRecentActivity();
+      showToast('Member added');
+    } catch {
+      showToast('Could not add member. Confirm Apps Script access.', true);
+    }
+  } finally {
+    savingMember = false;
+    if (btn) { btn.disabled = false; btn.textContent = origText; }
   }
 }
 
@@ -3387,16 +3493,26 @@ async function deleteMember(member) {
 
 function unitMembersDirectory() {
   return members.map(member => {
-    const base = { ...member, isRegisteredStudent: false, age: String(member.age ?? '').trim(), studentClass: String(member.studentClass ?? member.class ?? '').trim() };
+    const rawDob = member.dob ?? member.dateOfBirth ?? member.DOB ?? member.birthDate ?? '';
+    const base = {
+      ...member,
+      isRegisteredStudent: false,
+      dob: parseIsoDob(rawDob)?.iso || '',
+      age: String(member.age ?? '').trim(),
+      studentClass: String(member.studentClass ?? member.class ?? '').trim()
+    };
     const meta = lookupMemberMeta(base);
     if (meta) {
       if (meta.name) base.name = meta.name;
       if (meta.phone) base.phone = meta.phone;
       if (meta.role) base.role = meta.role;
+      if (meta.dob !== undefined) base.dob = meta.dob ? (parseIsoDob(meta.dob)?.iso || '') : '';
       if (meta.age !== undefined) base.age = String(meta.age);
       if (meta.studentClass !== undefined) base.studentClass = String(meta.studentClass);
       if (meta.photo) base.photo = meta.photo;
     }
+    const calculatedAge = calculateAgeFromDob(base.dob);
+    if (calculatedAge !== '') base.age = calculatedAge;
     return base;
   });
 }
@@ -3449,22 +3565,7 @@ function unitMemberAttendanceStats(member) {
 }
 
 function memberDirectory() {
-  const result = unitMembersDirectory();
-  const seen = new Set();
-  for (const student of students) {
-    const key = `${String(student.name || '').trim().toLowerCase()}|${phoneDigits(student.phone || '')}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const defaultClass = [student.schoolClass || student.school || '', student.madrasaClass || student.madrasa || ''].filter(Boolean).join(' · ');
-    const stObj = { ...student, role: 'Registered Student', isRegisteredStudent: true, guardian: student.guardian || '', phone: student.phone || '', age: String(student.age ?? '').trim(), studentClass: String(student.studentClass || defaultClass).trim() };
-    const meta = lookupMemberMeta(stObj);
-    if (meta) {
-      if (meta.age !== undefined) stObj.age = String(meta.age);
-      if (meta.studentClass !== undefined) stObj.studentClass = String(meta.studentClass);
-    }
-    result.push(stObj);
-  }
-  return result;
+  return unitMembersDirectory();
 }
 
 function setMemberViewMode(mode) {
@@ -3480,14 +3581,21 @@ function openEditMemberModal(member) {
   $('editMemberName').value = member.name || '';
   $('editMemberPhone').value = member.phone || '';
   $('editMemberRole').value = member.role || '';
-  $('editMemberAge').value = member.age || '';
+  const dobEl = $('editMemberDob');
+  const parsedDob = parseIsoDob(member.dob || '');
+  if (dobEl) {
+    dobEl.max = financeToday();
+    dobEl.value = parsedDob ? parsedDob.iso : '';
+  }
+  const liveAge = parsedDob ? calculateAgeFromDob(parsedDob.iso) : '';
+  $('editMemberAge').value = liveAge !== '' ? liveAge : (member.age || '');
+  if ($('editMemberDobAutoBadge')) $('editMemberDobAutoBadge').hidden = liveAge === '';
   $('editMemberClass').value = member.studentClass || '';
-  const isStudent = !!member.isRegisteredStudent;
-  $('editMemberName').readOnly = isStudent;
-  $('editMemberPhone').readOnly = isStudent;
-  $('editMemberRole').readOnly = isStudent;
+  $('editMemberName').readOnly = false;
+  $('editMemberPhone').readOnly = false;
+  $('editMemberRole').readOnly = false;
   $('editMemberPhotoFile').value = '';
-  $('editMemberPhotoFile').disabled = isStudent;
+  $('editMemberPhotoFile').disabled = false;
   const src = memberPhotoSource(member);
   if (src && src !== AVATAR_FALLBACK) { $('editMemberPhotoPreview').src = src; $('editMemberPhotoPreview').hidden = false; }
   else $('editMemberPhotoPreview').hidden = true;
@@ -3508,69 +3616,98 @@ $('editMemberPhotoFile')?.addEventListener('change', async event => {
 
 async function saveEditedMember(event) {
   event.preventDefault();
-  if (!editingMemberTarget) return;
+  if (!editingMemberTarget || savingEditMember) return;
   const name = $('editMemberName').value.trim(), phone = $('editMemberPhone').value.trim(), role = $('editMemberRole').value.trim();
-  const age = $('editMemberAge').value.trim(), studentClass = $('editMemberClass').value.trim();
+  const parsedDob = parseIsoDob($('editMemberDob')?.value || '');
+  const dob = parsedDob ? parsedDob.iso : '';
+  const age = dob ? calculateAgeFromDob(dob) : $('editMemberAge').value.trim();
+  const studentClass = $('editMemberClass').value.trim();
   if (!name || !phone || !role) return;
-  const meta = readMemberMeta(), key = memberMetaKeyFor(editingMemberTarget);
-  const existing = meta[key] || {};
-  meta[key] = { ...existing, name, phone, role, age, studentClass, photo: editMemberPhotoData || existing.photo || '', updatedAt: new Date().toISOString() };
-  if (!editingMemberTarget.isRegisteredStudent) meta[memberIdentityKey(name, phone)] = meta[key];
-  writeMemberMeta(meta);
-  let synced = false;
-  if (!editingMemberTarget.isRegisteredStudent && editingMemberTarget.row) {
-    try {
-      await readResponse(adminApi({ action: 'updateMember', row: editingMemberTarget.row, name, phone, role, age, studentClass, photo: editMemberPhotoData || '' }));
-      synced = true;
-    } catch {}
+
+  const btn = $('saveEditMemberBtn'), origText = btn ? btn.textContent : 'Save changes';
+  savingEditMember = true;
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  try {
+    const meta = readMemberMeta(), key = memberMetaKeyFor(editingMemberTarget);
+    const existing = meta[key] || {};
+    meta[key] = { ...existing, name, phone, role, dob, age, studentClass, photo: editMemberPhotoData || existing.photo || '', updatedAt: new Date().toISOString() };
+    meta[memberIdentityKey(name, phone)] = meta[key];
+    writeMemberMeta(meta);
+
+    const rawMember = members.find(item => String(item.row) === String(editingMemberTarget.row));
+    if (rawMember) {
+      rawMember.name = name;
+      rawMember.phone = phone;
+      rawMember.role = role;
+      rawMember.dob = dob;
+      rawMember.age = age;
+      rawMember.studentClass = studentClass;
+      if (editMemberPhotoData) rawMember.photo = editMemberPhotoData;
+    }
+
+    let synced = false;
+    if (editingMemberTarget.row) {
+      try {
+        await readResponse(adminApi({ action: 'updateMember', row: editingMemberTarget.row, name, phone, role, dob, age, studentClass, photo: editMemberPhotoData || '' }));
+        synced = true;
+      } catch {}
+    }
+    closeModal('editMemberModal');
+    editingMemberTarget = null;
+    renderMembers();
+    updateDashboard();
+    showToast(synced ? 'Member updated & synced to Google Sheets.' : 'Member details saved on this device.');
+  } finally {
+    savingEditMember = false;
+    if (btn) { btn.disabled = false; btn.textContent = origText; }
   }
-  closeModal('editMemberModal');
-  editingMemberTarget = null;
-  renderMembers();
-  updateDashboard();
-  showToast(synced ? 'Member updated & synced to Google Sheets.' : 'Member details saved on this device.');
 }
 
 function renderMembers() {
   const grid = $('memberGrid'), tableWrap = $('memberTableWrap'), tbody = $('memberTableRows');
   if (!grid) return;
-  const directory = memberDirectory(), query = ($('memberSearch')?.value || '').trim().toLowerCase();
-  const shown = directory.filter(member => `${member.name || ''} ${member.phone || ''} ${member.role || ''} ${member.age || ''} ${member.studentClass || ''} ${member.guardian || ''}`.toLowerCase().includes(query));
+  const directory = unitMembersDirectory(), query = ($('memberSearch')?.value || '').trim().toLowerCase();
+  const shown = directory.filter(member => {
+    const dobFormatted = formatDobDisplay(member.dob);
+    return `${member.name || ''} ${member.phone || ''} ${member.role || ''} ${member.dob || ''} ${dobFormatted} ${member.age || ''} ${member.studentClass || ''}`.toLowerCase().includes(query);
+  });
   if ($('memberCount')) $('memberCount').textContent = directory.length;
   grid.hidden = memberViewMode === 'table';
   if (tableWrap) tableWrap.hidden = memberViewMode !== 'table';
 
   if (memberViewMode === 'table' && tbody) {
     tbody.replaceChildren();
-    if (!shown.length) { tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">No members found.</td></tr>'; return; }
+    if (!shown.length) { tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">No unit members found.</td></tr>'; return; }
     shown.forEach(member => {
       const tr = document.createElement('tr');
-      const stats = member.isRegisteredStudent ? null : unitMemberAttendanceStats(member);
-      tr.innerHTML = `<td><strong class="${member.isRegisteredStudent ? '' : 'member-clickable tbl-profile'}">${esc(member.name || 'Member')}</strong>${stats ? ` <span class="badge attendance-badge" title="Attended Programs">Programs: ${stats.programsCount}</span>` : ''}${member.isRegisteredStudent && member.guardian ? `<br><small class="muted">Guardian: ${esc(member.guardian)}</small>` : ''}</td><td><span class="badge">${esc(member.role || 'Member')}</span></td><td class="mono">${esc(member.age ? `${member.age} yrs` : '—')}</td><td>${esc(member.studentClass || '—')}</td><td class="mono">${esc(member.phone || '—')}</td><td><div class="tools" style="margin:0;gap:6px">${member.isRegisteredStudent ? '' : '<button type="button" class="btn tbl-id" style="padding:5px 9px;font-size:12px">Profile / ID</button>'}<button type="button" class="btn primary tbl-wa" style="padding:5px 9px;font-size:12px">WhatsApp</button><button type="button" class="btn soft tbl-edit" style="padding:5px 9px;font-size:12px">Edit</button>${member.isRegisteredStudent ? '' : '<button type="button" class="btn danger tbl-del" style="padding:5px 9px;font-size:12px">Delete</button>'}</div></td>`;
-      tr.querySelector('.tbl-profile')?.addEventListener('click', () => openMemberProfile(member));
-      tr.querySelector('.tbl-id')?.addEventListener('click', () => openMemberProfile(member));
+      const stats = unitMemberAttendanceStats(member);
+      const bday = memberBirthdayStatus(member.dob);
+      const dobLabel = formatDobDisplay(member.dob);
+      tr.innerHTML = `<td><strong class="member-clickable tbl-profile">${esc(member.name || 'Member')}</strong> <span class="badge attendance-badge" title="Attended Programs">Programs: ${stats.programsCount}</span>${bday ? ` <span class="badge ${bday.type === 'today' ? 'bday-today' : 'bday-upcoming'}">${esc(bday.label)}</span>` : ''}</td><td><span class="badge">${esc(member.role || 'Member')}</span></td><td class="mono">${esc(member.age ? `${member.age} yrs` : '—')}${dobLabel ? `<br><small class="muted">${esc(dobLabel)}</small>` : ''}</td><td>${esc(member.studentClass || '—')}</td><td class="mono">${esc(member.phone || '—')}</td><td><div class="tools" style="margin:0;gap:6px"><button type="button" class="btn tbl-id" style="padding:5px 9px;font-size:12px">Profile / ID</button><button type="button" class="btn primary tbl-wa" style="padding:5px 9px;font-size:12px">WhatsApp</button><button type="button" class="btn soft tbl-edit" style="padding:5px 9px;font-size:12px">Edit</button><button type="button" class="btn danger tbl-del" style="padding:5px 9px;font-size:12px">Delete</button></div></td>`;
+      tr.querySelector('.tbl-profile').onclick = () => openMemberProfile(member);
+      tr.querySelector('.tbl-id').onclick = () => openMemberProfile(member);
       tr.querySelector('.tbl-wa').onclick = () => sendMemberWhatsApp(member);
       tr.querySelector('.tbl-edit').onclick = () => openEditMemberModal(member);
-      tr.querySelector('.tbl-del')?.addEventListener('click', () => deleteMember(member));
+      tr.querySelector('.tbl-del').onclick = () => deleteMember(member);
       tbody.appendChild(tr);
     });
     return;
   }
 
   grid.replaceChildren();
-  if (!shown.length) { grid.innerHTML = '<div class="empty">No members found.</div>'; return; }
+  if (!shown.length) { grid.innerHTML = '<div class="empty">No unit members found.</div>'; return; }
   shown.forEach(member => {
     const card = document.createElement('article'), src = memberPhotoSource(member);
-    const stats = member.isRegisteredStudent ? null : unitMemberAttendanceStats(member);
+    const stats = unitMemberAttendanceStats(member);
+    const bday = memberBirthdayStatus(member.dob);
     card.className = 'card';
-    card.innerHTML = `<div class="member-head ${member.isRegisteredStudent ? '' : 'member-clickable member-profile-trigger'}" title="${member.isRegisteredStudent ? '' : 'View Member Profile & Digital ID Card'}"><img class="avatar" referrerpolicy="no-referrer" src="${esc(src)}" alt="${esc(member.name || 'Member photo')}"><div><div class="card-title">${esc(member.name || 'Member')}</div><div class="member-tags"><span class="badge">${esc(member.role || 'Member')}</span>${member.age ? `<span class="badge amber">Age: ${esc(member.age)}</span>` : ''}${member.studentClass ? `<span class="badge teal">${esc(member.studentClass)}</span>` : ''}${member.isRegisteredStudent ? `<span class="badge attendance-badge">Council Attendance: ${financeAttendanceCount(member.row)}</span>` : `<span class="badge attendance-badge">Programs: ${stats.programsCount}</span>`}</div></div></div><div class="card-meta"><span>${esc(member.isRegisteredStudent && member.guardian ? `Guardian: ${member.guardian} · ` : '')}<span class="mono">${esc(member.phone || '')}</span></span></div><div class="card-actions">${member.isRegisteredStudent ? '' : '<button class="btn member-profile-btn" type="button">Profile / ID</button>'}<button class="btn primary member-wa" type="button">WhatsApp</button><button class="btn soft member-edit" type="button">Edit</button>${member.isRegisteredStudent ? '<button class="btn member-student-view" type="button">Council Archive</button>' : '<button class="btn danger member-delete" type="button">Delete</button>'}</div>`;
+    card.innerHTML = `<div class="member-head member-clickable member-profile-trigger" title="View Member Profile & Digital ID Card"><img class="avatar" referrerpolicy="no-referrer" src="${esc(src)}" alt="${esc(member.name || 'Member photo')}"><div><div class="card-title">${esc(member.name || 'Member')}</div><div class="member-tags"><span class="badge">${esc(member.role || 'Member')}</span>${member.age ? `<span class="badge amber">Age: ${esc(member.age)}</span>` : ''}${member.studentClass ? `<span class="badge teal">${esc(member.studentClass)}</span>` : ''}<span class="badge attendance-badge">Programs: ${stats.programsCount}</span>${bday ? `<span class="badge ${bday.type === 'today' ? 'bday-today' : 'bday-upcoming'}">${esc(bday.label)}</span>` : ''}</div></div></div><div class="card-meta"><span class="mono">${esc(member.phone || '')}</span></div><div class="card-actions"><button class="btn member-profile-btn" type="button">Profile / ID</button><button class="btn primary member-wa" type="button">WhatsApp</button><button class="btn soft member-edit" type="button">Edit</button><button class="btn danger member-delete" type="button">Delete</button></div>`;
     bindImageFallback(card.querySelector('img.avatar'));
-    card.querySelector('.member-profile-trigger')?.addEventListener('click', () => openMemberProfile(member));
-    card.querySelector('.member-profile-btn')?.addEventListener('click', e => { e.stopPropagation(); openMemberProfile(member); });
+    card.querySelector('.member-profile-trigger').addEventListener('click', () => openMemberProfile(member));
+    card.querySelector('.member-profile-btn').addEventListener('click', e => { e.stopPropagation(); openMemberProfile(member); });
     card.querySelector('.member-wa').onclick = e => { e.stopPropagation(); sendMemberWhatsApp(member); };
     card.querySelector('.member-edit').onclick = e => { e.stopPropagation(); openEditMemberModal(member); };
-    card.querySelector('.member-delete')?.addEventListener('click', e => { e.stopPropagation(); deleteMember(member); });
-    card.querySelector('.member-student-view')?.addEventListener('click', e => { e.stopPropagation(); openStudentsCouncilModal(); });
+    card.querySelector('.member-delete').addEventListener('click', e => { e.stopPropagation(); deleteMember(member); });
     grid.appendChild(card);
   });
 }
@@ -3615,6 +3752,9 @@ function openMemberProfile(member) {
   const waText = commonWhatsAppMessage() || `അസ്സലാമു അലൈക്കും ${member.name || ''}, `;
   const waHref = /^\d{10,15}$/.test(digits) ? `https://wa.me/${digits}?text=${encodeURIComponent(waText)}` : '';
   const memberCode = `SSF-OTP-${String(member.row || stats.programsCount || 1).padStart(3, '0')}`;
+  const liveAge = calculateAgeFromDob(member.dob) || member.age || '';
+  const dobText = formatDobDisplay(member.dob);
+  const bday = memberBirthdayStatus(member.dob);
 
   if ($('memberProfileSubtitle')) $('memberProfileSubtitle').textContent = `${member.role || 'Unit Member'} · ID ${memberCode}`;
   const body = $('memberProfileBody');
@@ -3630,8 +3770,10 @@ function openMemberProfile(member) {
           <div style="font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--ink)">${esc(member.name || 'Member')}</div>
           <div class="member-tags" style="margin-top:6px">
             <span class="badge">${esc(member.role || 'Unit Member')}</span>
-            ${member.age ? `<span class="badge amber">Age: ${esc(member.age)}</span>` : ''}
+            ${liveAge ? `<span class="badge amber">Age: ${esc(liveAge)}</span>` : ''}
+            ${dobText ? `<span class="badge">DOB: ${esc(dobText)}</span>` : ''}
             ${member.studentClass ? `<span class="badge teal">${esc(member.studentClass)}</span>` : ''}
+            ${bday ? `<span class="badge ${bday.type === 'today' ? 'bday-today' : 'bday-upcoming'}">${esc(bday.label)}</span>` : ''}
           </div>
           <div class="muted tiny mono" style="margin-top:6px">${esc(member.phone || 'No phone saved')}</div>
         </div>
@@ -3650,6 +3792,7 @@ function openMemberProfile(member) {
 
   const card = $('memberIdCard');
   if (card) {
+    const idAgeDob = [liveAge ? `${liveAge} yrs` : '', dobText || ''].filter(Boolean).join(' · ') || 'Unit Member';
     card.innerHTML = `
       <div class="id-card-top">
         <div>
@@ -3667,9 +3810,9 @@ function openMemberProfile(member) {
         </div>
       </div>
       <div class="id-card-meta-grid">
-        <div><span>Age / Class</span><strong>${esc([member.age ? `${member.age} yrs` : '', member.studentClass || ''].filter(Boolean).join(' · ') || 'Unit Member')}</strong></div>
+        <div><span>Age / DOB</span><strong>${esc(idAgeDob)}</strong></div>
+        <div><span>Class</span><strong>${esc(member.studentClass || 'Unit Member')}</strong></div>
         <div><span>Programs</span><strong>${stats.programsCount} Attended</strong></div>
-        <div><span>Unit</span><strong>Ottupara</strong></div>
       </div>
     `;
     resolveCanvasSafePhoto(member).then(safeSrc => {
@@ -4042,10 +4185,10 @@ function exportPdf() {
   let y = 78;
   const title = text => { if (y > 760) { doc.addPage(); y = 45; } doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(text, 40, y); y += 8; };
   const table = (head, body) => { doc.autoTable({ head: [head], body, startY: y + 4, margin: { left: 40, right: 40 }, styles: { fontSize: 8, cellPadding: 4 }, headStyles: { fillColor: [49, 46, 129] } }); y = doc.lastAutoTable.finalY + 18; };
-  const dir = memberDirectory();
-  if (selected.includes('membersCount')) { title(`Total Members (${dir.length})`); doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(`Total members & registered entries: ${dir.length}`, 40, y + 4); y += 25; }
+  const dir = unitMembersDirectory();
+  if (selected.includes('membersCount')) { title(`Total Unit Members (${dir.length})`); doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(`Active SSF Ottupara Unit members: ${dir.length}`, 40, y + 4); y += 25; }
   if (selected.includes('memberPhotos')) { title('Member Photos'); dir.forEach(member => { if (y > 730) { doc.addPage(); y = 45; } doc.text(String(member.name || 'Member'), 40, y + 22); const image = member.photo || member.photoUrl || member.image; if (typeof image === 'string' && image.startsWith('data:image/')) try { doc.addImage(image, 'JPEG', 160, y, 34, 34); } catch {} y += 42; }); }
-  if (selected.includes('memberPhones')) { title('Members Directory'); table(['Name', 'Role', 'Age', 'Class', 'Phone'], dir.map(member => [member.name || '', member.role || '', member.age || '—', member.studentClass || '—', member.phone || ''])); }
+  if (selected.includes('memberPhones')) { title('Unit Members Directory'); table(['Name', 'Role', 'DOB', 'Age', 'Class', 'Phone'], dir.map(member => [member.name || '', member.role || '', formatDobDisplay(member.dob) || '—', member.age || '—', member.studentClass || '—', member.phone || ''])); }
   if (selected.includes('students')) { title('Students Council (Archived)'); table(['Student', 'Guardian', 'Phone', 'Invitation'], students.map(student => [student.name || '', student.guardian || '', student.phone || '', studentStatus(student)])); }
   if (selected.includes('committees')) { title('Committees'); table(['Committee', 'President', 'Number', 'Secretary', 'Number'], committees.map(committee => [committee.name || committee.committeeName || '', committee.presidentName || '', committee.presidentPhone || '', committee.secretaryName || '', committee.secretaryPhone || ''])); }
   if (selected.includes('programReports')) { title('Programs & Reports'); table(['Program', 'Date', 'Status', 'Report'], allPrograms().map(program => [program.title || '', formatDisplayDate(program.date, '—'), program.status || 'Upcoming', hasReport(program) ? 'Saved' : 'Pending'])); }
@@ -6696,7 +6839,7 @@ function buildCommandItems(query) {
     { group: 'Actions', title: 'Add Expense', sub: 'Jump to Finance Expense form', badge: 'Finance', run: () => quickAction('expense') },
     { group: 'Actions', title: 'Add Program', sub: 'Open new program modal', badge: 'Program', run: () => openModal('programModal') },
     { group: 'Actions', title: 'Schedule Committee Meeting', sub: 'Plan an Executive / Committee sitting', badge: 'Meeting', run: () => quickAction('meeting') },
-    { group: 'Actions', title: 'Add Member', sub: 'Open add member modal', badge: 'Member', run: () => openModal('memberModal') },
+    { group: 'Actions', title: 'Add Member', sub: 'Open add member modal', badge: 'Member', run: () => openMemberModal() },
     { group: 'Actions', title: 'Malayalam Notice Maker', sub: 'Create & share WhatsApp circular notice', badge: 'Notice', run: () => quickAction('notice') },
     { group: 'Actions', title: 'Students Council Archive', sub: 'View archived registrations & invites', badge: 'Archive', run: () => { switchView('programs'); openStudentsCouncilModal(); } },
     { group: 'Actions', title: 'Export Finance PDF', sub: 'Download current statement PDF', badge: 'Export', run: () => financeExportStatementPdf() },
@@ -6704,15 +6847,16 @@ function buildCommandItems(query) {
   ];
   actions.forEach(a => { if (!q || `${a.title} ${a.sub} ${a.badge}`.toLowerCase().includes(q)) items.push(a); });
 
-  memberDirectory().forEach(m => {
-    const text = `${m.name || ''} ${m.role || ''} ${m.phone || ''} ${m.age || ''} ${m.studentClass || ''}`;
+  unitMembersDirectory().forEach(m => {
+    const dobLabel = formatDobDisplay(m.dob);
+    const text = `${m.name || ''} ${m.role || ''} ${m.phone || ''} ${m.dob || ''} ${dobLabel} ${m.age || ''} ${m.studentClass || ''}`;
     if (q && !text.toLowerCase().includes(q)) return;
     items.push({
-      group: 'Members & Students',
+      group: 'Unit Members',
       title: m.name || 'Member',
       sub: `${m.role || 'Member'}${m.age ? ` · Age ${m.age}` : ''}${m.studentClass ? ` · ${m.studentClass}` : ''} · ${m.phone || ''}`,
-      badge: m.isRegisteredStudent ? 'Student' : 'Member',
-      run: () => { switchView('members'); if (m.isRegisteredStudent) openEditMemberModal(m); else openMemberProfile(m); }
+      badge: 'Member',
+      run: () => { switchView('members'); openMemberProfile(m); }
     });
   });
 
@@ -6824,7 +6968,7 @@ function quickAction(type) {
     switchView('committees');
     openMeetingModal();
   } else if (type === 'member') {
-    openModal('memberModal');
+    openMemberModal();
   } else if (type === 'notice') {
     openNoticeMaker();
   }
@@ -6964,6 +7108,28 @@ function initPortal() {
   $('programForm')?.addEventListener('submit', addProgram);
   $('committeeForm')?.addEventListener('submit', addCommittee);
   $('meetingForm')?.addEventListener('submit', saveMeetingForm);
+  $('memberForm')?.addEventListener('submit', addMember);
+  $('editMemberForm')?.addEventListener('submit', saveEditedMember);
+
+  const todayIso = financeToday();
+  if ($('memberDob')) {
+    $('memberDob').max = todayIso;
+    $('memberDob').addEventListener('input', () => syncMemberDobAge('memberDob', 'memberAge', 'memberDobAutoBadge'));
+    $('memberDob').addEventListener('change', () => syncMemberDobAge('memberDob', 'memberAge', 'memberDobAutoBadge'));
+  }
+  if ($('editMemberDob')) {
+    $('editMemberDob').max = todayIso;
+    $('editMemberDob').addEventListener('input', () => syncMemberDobAge('editMemberDob', 'editMemberAge', 'editMemberDobAutoBadge'));
+    $('editMemberDob').addEventListener('change', () => syncMemberDobAge('editMemberDob', 'editMemberAge', 'editMemberDobAutoBadge'));
+  }
+  $('memberAge')?.addEventListener('input', () => {
+    const dobCalc = calculateAgeFromDob($('memberDob')?.value || '');
+    if ($('memberDobAutoBadge')) $('memberDobAutoBadge').hidden = dobCalc === '' || $('memberAge').value !== dobCalc;
+  });
+  $('editMemberAge')?.addEventListener('input', () => {
+    const dobCalc = calculateAgeFromDob($('editMemberDob')?.value || '');
+    if ($('editMemberDobAutoBadge')) $('editMemberDobAutoBadge').hidden = dobCalc === '' || $('editMemberAge').value !== dobCalc;
+  });
 
   document.addEventListener('input', event => {
     if (event.target.id === 'pinnedProgramMessage') saveCommonWhatsAppMessage(event.target.value);
