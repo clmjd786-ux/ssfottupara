@@ -1560,6 +1560,92 @@ textarea.report-preview { display: block; width: 100%; min-height: 180px; resize
 }
 .att-wa-btn:hover { transform: scale(1.1); color: #fff; }
 
+/* Committee Meeting WhatsApp Invite Drawer/Modal */
+.btn.whatsapp {
+  background: #16a34a;
+  color: #fff;
+  border-color: #15803d;
+}
+.btn.whatsapp:hover {
+  background: #15803d;
+  color: #fff;
+}
+.invite-summary-box {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.invite-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.invite-list {
+  display: grid;
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.invite-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  transition: border-color .15s, background .15s;
+}
+.invite-member-row.is-sent {
+  background: var(--teal-soft);
+  border-color: var(--teal-border);
+}
+.invite-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.invite-row-actions .btn {
+  padding: 6px 11px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.invite-status-toggle {
+  cursor: pointer;
+  border: 1px solid var(--amber-border);
+  background: var(--amber-soft);
+  color: var(--amber);
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.invite-status-toggle.sent {
+  border-color: var(--teal-border);
+  background: var(--surface);
+  color: var(--teal);
+}
+.invite-preview-box {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: var(--ink-2);
+}
+
 @media (max-width: 760px) {
   .sidebar {
     position: fixed;
@@ -1597,6 +1683,8 @@ textarea.report-preview { display: block; width: 100%; min-height: 180px; resize
   .form-grid .full { grid-column: auto; }
   .expense-row, .custom-role-row, .decision-row { grid-template-columns: 1fr; }
   .meetings-overview, .bearer-grid { grid-template-columns: 1fr; }
+  .invite-member-row { flex-direction: column; align-items: flex-start; }
+  .invite-row-actions { width: 100%; justify-content: flex-end; }
   .profile-header-box { flex-direction: column; align-items: flex-start; }
   .finance-panel { padding: 16px; }
   .finance-transfer-fields, .finance-opening-fields, .finance-fields { grid-template-columns: 1fr; }
@@ -2606,7 +2694,10 @@ textarea.report-preview { display: block; width: 100%; min-height: 180px; resize
         <h2>Meeting Minutes &amp; Decisions</h2>
         <p id="minutesModalMeta" class="muted tiny"></p>
       </div>
-      <button class="iconbtn" type="button" onclick="closeModal('minutesModal')">×</button>
+      <div class="tools" style="margin:0;gap:6px">
+        <button id="minutesInviteBtn" type="button" class="btn whatsapp" style="padding:7px 11px;font-size:12px" onclick="openInviteFromMinutes()">Invite Members (WhatsApp)</button>
+        <button class="iconbtn" type="button" onclick="closeModal('minutesModal')">×</button>
+      </div>
     </div>
 
     <div class="report-block">
@@ -2669,6 +2760,42 @@ textarea.report-preview { display: block; width: 100%; min-height: 180px; resize
       <button type="button" class="btn" onclick="exportMinutesPdf()">Export PDF</button>
       <button type="button" class="btn" onclick="closeModal('minutesModal')">Close</button>
       <button id="saveMinutesBtn" type="button" class="btn primary" onclick="saveMeetingMinutes()">Save Minutes</button>
+    </div>
+  </div>
+</div>
+
+<div id="meetingInviteModal" class="modal-backdrop" onclick="backdrop(event,'meetingInviteModal')">
+  <div class="modal report-modal" style="max-width:680px">
+    <div class="modal-head">
+      <div>
+        <h2>Invite Committee Members (WhatsApp)</h2>
+        <p id="meetingInviteMeta" class="muted tiny"></p>
+      </div>
+      <button class="iconbtn" type="button" onclick="closeModal('meetingInviteModal')">×</button>
+    </div>
+
+    <div id="meetingInviteSummary" class="invite-summary-box"></div>
+
+    <div class="invite-toolbar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span id="meetingInviteCounter" class="badge">Invites: 0/10 Sent</span>
+      </div>
+      <div class="tools" style="margin:0;gap:6px">
+        <button id="sendNextInviteBtn" type="button" class="btn whatsapp" onclick="sendNextPendingInvite()">Send Next Pending</button>
+        <button id="copyGroupInviteBtn" type="button" class="btn soft" onclick="copyCurrentMeetingGroupInvite()">Copy Group Message</button>
+        <button id="resetInvitesBtn" type="button" class="btn" onclick="resetCurrentMeetingInvites()">Reset Invites</button>
+      </div>
+    </div>
+
+    <details class="absent-details" style="margin-top:0;margin-bottom:12px">
+      <summary><span>Auto-Generated Group Message Preview</span><span class="muted tiny">Read-only preview</span></summary>
+      <pre id="meetingGroupPreviewText" class="invite-preview-box" style="margin:10px 0 2px"></pre>
+    </details>
+
+    <div id="meetingInviteRows" class="invite-list"></div>
+
+    <div class="form-actions">
+      <button type="button" class="btn" onclick="closeModal('meetingInviteModal')">Close</button>
     </div>
   </div>
 </div>
@@ -2784,7 +2911,7 @@ let programGroupOpen = { ongoing: true, upcoming: true, completed: true };
 let reportExternalNames = [], reportExtras = [], reportPhotoData = '', reportExpenseRowSeed = 0, reportPreviewDirty = false;
 let editingMemberTarget = null, editMemberPhotoData = '', memberViewMode = 'cards', currentProfileMember = null;
 let meetingsState = { version: 1, updatedAt: '', meetings: [] };
-let currentMeetingFilter = 'all', editingMeetingId = null, currentMinutesMeetingId = null, minutesPreviewDirty = false, meetingDecisionSeed = 0;
+let currentMeetingFilter = 'all', editingMeetingId = null, currentMinutesMeetingId = null, currentInviteMeetingId = null, minutesPreviewDirty = false, meetingDecisionSeed = 0;
 let financeLedger = null, deferredInstallPrompt = null, financeQueueFlushing = false, uiHistoryFilter = 'all';
 let cmdResults = [], cmdSelectedIndex = 0, toastTimer = null;
 
@@ -3096,11 +3223,15 @@ async function deleteStudent(student) {
   }
 }
 
+function formatWaPhone(phone) {
+  let digits = String(phone || '').replace(/[\s+\-()]/g, '').replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('0')) digits = '91' + digits.slice(1);
+  if (digits.length === 10) digits = '91' + digits;
+  return /^\d{11,15}$/.test(digits) ? digits : '';
+}
+
 function phoneDigits(value) {
-  let phone = String(value || '').replace(/\D/g, '');
-  if (phone.length === 10) phone = '91' + phone;
-  if (phone.length === 11 && phone.startsWith('0')) phone = '91' + phone.slice(1);
-  return phone;
+  return formatWaPhone(value) || String(value || '').replace(/\D/g, '');
 }
 
 $('inviteWhatsApp')?.addEventListener('click', () => {
@@ -4576,9 +4707,9 @@ async function fetchCommittees(manual = false) {
 }
 
 function renderBearerWaButton(phone, message, title = 'WhatsApp') {
-  const digits = phoneDigits(phone || '');
-  if (!/^\d{10,15}$/.test(digits)) return '<span class="muted tiny">No phone</span>';
-  return `<a class="btn primary" href="https://wa.me/${esc(digits)}?text=${encodeURIComponent(message || '')}" target="_blank" rel="noopener" title="${esc(title)}">WhatsApp</a>`;
+  const digits = formatWaPhone(phone);
+  if (!digits) return '<span class="muted tiny">No phone</span>';
+  return `<a class="btn whatsapp" href="https://wa.me/${esc(digits)}?text=${encodeURIComponent(message || '')}" target="_blank" rel="noopener" title="${esc(title)}">WhatsApp</a>`;
 }
 
 function renderCommittees() {
@@ -4791,42 +4922,149 @@ function meetingDedupeKey(m) {
   return `${committee}|${title}|${date}|${time}|${venue}`;
 }
 
+function bearerInviteKey(bearer, idx = 0) {
+  return String(bearer?.id || `cb_${bearer?.order || (idx + 1)}`);
+}
+
+function normalizeInviteStatusMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  Object.entries(raw).forEach(([key, val]) => {
+    if (!val || typeof val !== 'object') return;
+    const status = String(val.status || '').toLowerCase() === 'sent' ? 'Sent' : 'Pending';
+    out[String(key)] = {
+      status,
+      sentAt: status === 'Sent' ? String(val.sentAt || '') : '',
+      role: String(val.role || ''),
+      name: String(val.name || ''),
+      updatedAt: String(val.updatedAt || val.sentAt || '')
+    };
+  });
+  return out;
+}
+
+function mergeInviteStatusMaps(remoteInvites, localInvites, resetAt = '') {
+  const resetTs = Date.parse(resetAt || 0) || 0;
+  const keys = new Set([...Object.keys(remoteInvites || {}), ...Object.keys(localInvites || {})]);
+  const merged = {};
+  keys.forEach(key => {
+    const r = remoteInvites?.[key], l = localInvites?.[key];
+    const rTs = Date.parse(r?.updatedAt || r?.sentAt || 0) || 0;
+    const lTs = Date.parse(l?.updatedAt || l?.sentAt || 0) || 0;
+    const validR = r && (!resetTs || rTs > resetTs);
+    const validL = l && (!resetTs || lTs > resetTs);
+    if (validR && validL) {
+      if (lTs > rTs) merged[key] = l;
+      else if (rTs > lTs) merged[key] = r;
+      else merged[key] = l.status === 'Sent' ? l : r;
+    } else if (validL) {
+      merged[key] = l;
+    } else if (validR) {
+      merged[key] = r;
+    }
+  });
+  return merged;
+}
+
+function mergeMeetingRecords(olderOrRemote, newerOrLocal, preferLocal = false) {
+  const a = olderOrRemote || {}, b = newerOrLocal || {};
+  const aTs = Date.parse(a.updatedAt || 0) || 0;
+  const bTs = Date.parse(b.updatedAt || 0) || 0;
+  const primary = preferLocal ? b : (bTs >= aTs ? b : a);
+  const secondary = primary === b ? a : b;
+  const resetTsA = Date.parse(a.invitesResetAt || 0) || 0;
+  const resetTsB = Date.parse(b.invitesResetAt || 0) || 0;
+  const newestResetAt = resetTsB >= resetTsA ? (b.invitesResetAt || '') : (a.invitesResetAt || '');
+  const mergedInvites = mergeInviteStatusMaps(a.inviteStatus, b.inviteStatus, newestResetAt);
+  const hasPrimaryAtt = Array.isArray(primary.attendees) && primary.attendees.length > 0;
+  const hasSecondaryAtt = Array.isArray(secondary.attendees) && secondary.attendees.length > 0;
+  const attendees = hasPrimaryAtt ? primary.attendees : (hasSecondaryAtt ? secondary.attendees : []);
+  const absentMembers = hasPrimaryAtt
+    ? (Array.isArray(primary.absentMembers) ? primary.absentMembers : [])
+    : (hasSecondaryAtt && Array.isArray(secondary.absentMembers) ? secondary.absentMembers : (Array.isArray(primary.absentMembers) ? primary.absentMembers : []));
+
+  return {
+    ...secondary,
+    ...primary,
+    decisions: (Array.isArray(primary.decisions) && primary.decisions.length) ? primary.decisions : (Array.isArray(secondary.decisions) ? secondary.decisions : []),
+    attendees,
+    absentMembers,
+    inviteStatus: mergedInvites,
+    invitesResetAt: newestResetAt
+  };
+}
+
+function mergeMeetingLists(remoteMeetings = [], localMeetings = [], preserveLocalOnly = false, remoteUpdatedAt = '') {
+  const byId = new Map();
+  const byKey = new Map();
+  const remoteGlobalTs = Date.parse(remoteUpdatedAt || 0) || 0;
+
+  remoteMeetings.forEach(item => {
+    byId.set(item.id, item);
+    byKey.set(meetingDedupeKey(item), item);
+  });
+
+  localMeetings.forEach(local => {
+    const dedupeKey = meetingDedupeKey(local);
+    const match = byId.get(local.id) || byKey.get(dedupeKey);
+    if (match) {
+      const merged = mergeMeetingRecords(match, local, preserveLocalOnly);
+      byId.delete(match.id);
+      byKey.delete(meetingDedupeKey(match));
+      byId.set(merged.id, merged);
+      byKey.set(meetingDedupeKey(merged), merged);
+    } else {
+      const localTs = Date.parse(local.updatedAt || 0) || 0;
+      const hasInvitesOrAtt = Object.keys(local.inviteStatus || {}).length > 0 || (local.attendees || []).length > 0;
+      if (preserveLocalOnly || !remoteUpdatedAt || localTs > remoteGlobalTs || hasInvitesOrAtt) {
+        byId.set(local.id, local);
+        byKey.set(dedupeKey, local);
+      }
+    }
+  });
+  return deduplicateMeetingsList([...byId.values()]);
+}
+
+function normalizeMeetingItem(item) {
+  return {
+    id: String(item.id || `mtg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`),
+    committee: String(item.committee || OFFICIAL_UNIT_COMMITTEE_NAME).trim() || OFFICIAL_UNIT_COMMITTEE_NAME,
+    title: String(item.title || '').trim() || 'Committee Meeting',
+    date: normalizeIsoDate(item.date) || String(item.date || '').trim(),
+    time: String(item.time || '').trim(),
+    venue: String(item.venue || '').trim(),
+    agenda: String(item.agenda || '').trim(),
+    status: String(item.status || '').toLowerCase().includes('complete') ? 'Completed' : 'Upcoming',
+    decisions: Array.isArray(item.decisions) ? item.decisions.map(d => ({
+      id: String(d?.id || `dec_${Math.random().toString(36).slice(2, 8)}`),
+      text: String(d?.text || '').trim(),
+      responsible: String(d?.responsible || '').trim(),
+      status: String(d?.status || '').toLowerCase().includes('complete') ? 'Completed' : 'Pending'
+    })).filter(d => d.text) : [],
+    attendees: Array.isArray(item.attendees) ? item.attendees.filter(a => a && (a.name || a.role || a.id || a.row)) : [],
+    absentMembers: Array.isArray(item.absentMembers) ? item.absentMembers.filter(a => a && (a.name || a.role || a.id || a.row)) : [],
+    inviteStatus: normalizeInviteStatusMap(item.inviteStatus),
+    invitesResetAt: String(item.invitesResetAt || ''),
+    nextMeeting: item.nextMeeting && typeof item.nextMeeting === 'object' ? {
+      date: normalizeIsoDate(item.nextMeeting.date) || String(item.nextMeeting.date || '').trim(),
+      time: String(item.nextMeeting.time || '').trim(),
+      venue: String(item.nextMeeting.venue || '').trim()
+    } : { date: '', time: '', venue: '' },
+    minutesText: String(item.minutesText || ''),
+    minutesEdited: !!item.minutesEdited,
+    updatedAt: String(item.updatedAt || '')
+  };
+}
+
 function deduplicateMeetingsList(list) {
   if (!Array.isArray(list)) return [];
   const byKey = new Map();
   for (const item of list) {
     if (!item || typeof item !== 'object') continue;
-    const norm = {
-      id: String(item.id || `mtg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`),
-      committee: String(item.committee || OFFICIAL_UNIT_COMMITTEE_NAME).trim() || OFFICIAL_UNIT_COMMITTEE_NAME,
-      title: String(item.title || '').trim() || 'Committee Meeting',
-      date: normalizeIsoDate(item.date) || String(item.date || '').trim(),
-      time: String(item.time || '').trim(),
-      venue: String(item.venue || '').trim(),
-      agenda: String(item.agenda || '').trim(),
-      status: String(item.status || '').toLowerCase().includes('complete') ? 'Completed' : 'Upcoming',
-      decisions: Array.isArray(item.decisions) ? item.decisions.map(d => ({
-        id: String(d?.id || `dec_${Math.random().toString(36).slice(2, 8)}`),
-        text: String(d?.text || '').trim(),
-        responsible: String(d?.responsible || '').trim(),
-        status: String(d?.status || '').toLowerCase().includes('complete') ? 'Completed' : 'Pending'
-      })).filter(d => d.text) : [],
-      attendees: Array.isArray(item.attendees) ? item.attendees.filter(a => a && (a.name || a.role || a.id || a.row)) : [],
-      absentMembers: Array.isArray(item.absentMembers) ? item.absentMembers.filter(a => a && (a.name || a.role || a.id || a.row)) : [],
-      nextMeeting: item.nextMeeting && typeof item.nextMeeting === 'object' ? {
-        date: normalizeIsoDate(item.nextMeeting.date) || String(item.nextMeeting.date || '').trim(),
-        time: String(item.nextMeeting.time || '').trim(),
-        venue: String(item.nextMeeting.venue || '').trim()
-      } : { date: '', time: '', venue: '' },
-      minutesText: String(item.minutesText || ''),
-      minutesEdited: !!item.minutesEdited,
-      updatedAt: String(item.updatedAt || '')
-    };
+    const norm = normalizeMeetingItem(item);
     const key = meetingDedupeKey(norm);
     const prev = byKey.get(key);
-    if (!prev || Date.parse(norm.updatedAt || 0) >= Date.parse(prev.updatedAt || 0)) {
-      byKey.set(key, norm);
-    }
+    byKey.set(key, prev ? mergeMeetingRecords(prev, norm) : norm);
   }
   return [...byKey.values()];
 }
@@ -4920,17 +5158,23 @@ async function meetingsRefreshRemote(manual = false) {
   try {
     const response = await fetchJsonRaw(api({ action: 'getMeetings' }));
     const remote = meetingsRemoteShape(response);
-    if (remote && !hasPending) {
+    if (remote) {
+      const localList = meetingsState.meetings || [];
+      const mergedMeetings = mergeMeetingLists(remote.meetings, localList, hasPending, remote.updatedAt);
       const localTs = Date.parse(meetingsState.updatedAt || 0) || 0;
       const remoteTs = Date.parse(remote.updatedAt || 0) || 0;
-      if (remoteTs >= localTs || !meetingsState.meetings.length) {
-        meetingsState = remote;
-        meetingsSaveLocal(meetingsState);
-      }
+      meetingsState = {
+        version: 1,
+        updatedAt: (hasPending || localTs > remoteTs) ? (meetingsState.updatedAt || remote.updatedAt) : (remote.updatedAt || meetingsState.updatedAt),
+        meetings: mergedMeetings
+      };
+      meetingsSaveLocal(meetingsState);
     }
     meetingsSetSyncUi(hasPending ? 'pending' : 'synced');
+    renderCommittees();
     renderMeetings();
     renderRecentActivity();
+    if ($('meetingInviteModal')?.classList.contains('open')) renderMeetingInviteModal(true);
     if (manual) showToast(hasPending ? 'Meetings saved locally; sync pending.' : 'Meetings refreshed');
     return true;
   } catch {
@@ -5021,6 +5265,242 @@ function absentFollowUpMessage(mtg, bearer) {
   return `അസ്സലാമു അലൈക്കും ${bearer.name || ''} (${bearer.role || 'Committee Bearer'}), SSF ഒട്ടുപാറ യൂണിറ്റ് "${title}"${dateStr ? ` (${dateStr})` : ''} കമ്മിറ്റി യോഗത്തിൽ താങ്കളുടെ അസാന്നിധ്യം ശ്രദ്ധിക്കപ്പെട്ടിരുന്നു.${decText}\n\nവിനയപൂർവ്വം,\nSSF ഒട്ടുപാറ യൂണിറ്റ് കമ്മിറ്റി`;
 }
 
+function meetingInviteStats(mtg) {
+  const bearers = committeeBearersFor(mtg?.committee || OFFICIAL_UNIT_COMMITTEE_NAME);
+  const invMap = mtg?.inviteStatus || {};
+  let sentCount = 0;
+  let nextPendingIndex = -1;
+  bearers.forEach((b, idx) => {
+    const key = bearerInviteKey(b, idx);
+    const isSent = invMap[key]?.status === 'Sent';
+    if (isSent) sentCount++;
+    else if (nextPendingIndex === -1) nextPendingIndex = idx;
+  });
+  return { bearers, totalCount: bearers.length, sentCount, nextPendingIndex, allInvited: bearers.length > 0 && sentCount === bearers.length };
+}
+
+function buildMeetingInviteSentence(mtg) {
+  const iso = normalizeIsoDate(mtg?.date);
+  const dateText = iso ? formatDisplayDate(iso, '') : '';
+  const timeText = formatDisplayTime(mtg?.time);
+  const venueText = String(mtg?.venue || '').trim();
+  const scheduleParts = [];
+  if (dateText) scheduleParts.push(`${dateText} തീയതി`);
+  if (timeText) scheduleParts.push(`${timeText}-ന്`);
+  if (venueText) scheduleParts.push(`${venueText}-ൽ വെച്ച്`);
+  const lead = scheduleParts.length ? `${scheduleParts.join(' ')} നടക്കുന്നതാണ്.` : 'നടക്കുന്നതാണ്.';
+  let sentence = `${lead} താങ്കൾ കൃത്യസമയത്ത് നിർബന്ധമായും പങ്കെടുക്കണമെന്ന് അറിയിക്കുന്നു.`;
+  const agendaText = String(mtg?.agenda || '').trim();
+  if (agendaText) sentence += `\nഅജണ്ട: ${agendaText}`;
+  return sentence;
+}
+
+function buildMeetingInviteMessage(mtg, bearer = null) {
+  const title = String(mtg?.title || 'കമ്മിറ്റി യോഗം').trim() || 'കമ്മിറ്റി യോഗം';
+  const lines = [
+    'അസ്സലാമു അലൈക്കും വറഹ്മത്തുള്ളാഹി വബറകാതുഹു',
+    '',
+    `*${title}*`,
+    buildMeetingInviteSentence(mtg)
+  ];
+  if (bearer && (bearer.role || bearer.name)) {
+    lines.push(
+      '',
+      '────────────────────',
+      `${bearer.role || 'Office Bearer'} : ${bearer.name || ''}`,
+      '────────────────────'
+    );
+  }
+  lines.push(
+    '',
+    'എന്ന്,',
+    'ഒട്ടുപാറ യൂണിറ്റ് സെക്രട്ടറി'
+  );
+  return lines.join('\n');
+}
+
+function openMeetingInviteModal(meetingId) {
+  currentInviteMeetingId = meetingId;
+  renderMeetingInviteModal(false);
+  openModal('meetingInviteModal');
+}
+
+function openInviteFromMinutes() {
+  if (!currentMinutesMeetingId) return;
+  closeModal('minutesModal');
+  openMeetingInviteModal(currentMinutesMeetingId);
+}
+
+function renderMeetingInviteModal(preserveScroll = false) {
+  const mtg = (meetingsState.meetings || []).find(m => m.id === currentInviteMeetingId);
+  if (!mtg) return;
+  const rowsHost = $('meetingInviteRows');
+  const prevScroll = preserveScroll && rowsHost ? rowsHost.scrollTop : 0;
+  const { bearers, totalCount, sentCount, nextPendingIndex, allInvited } = meetingInviteStats(mtg);
+  const invMap = mtg.inviteStatus || {};
+
+  if ($('meetingInviteMeta')) {
+    const metaParts = [mtg.committee || OFFICIAL_UNIT_COMMITTEE_NAME, mtg.title || 'Meeting'];
+    const d = formatDisplayDate(mtg.date, '');
+    if (d) metaParts.push(d);
+    const t = formatDisplayTime(mtg.time);
+    if (t) metaParts.push(t);
+    if (mtg.venue) metaParts.push(mtg.venue);
+    $('meetingInviteMeta').textContent = metaParts.join(' · ');
+  }
+
+  if ($('meetingInviteSummary')) {
+    const details = [
+      `<b>Meeting:</b> ${esc(mtg.title || 'Committee Meeting')}`,
+      `<b>Schedule:</b> ${esc([formatDisplayDate(mtg.date, 'Date TBA'), formatDisplayTime(mtg.time)].filter(Boolean).join(' · '))}`,
+      mtg.venue ? `<b>Venue:</b> ${esc(mtg.venue)}` : '',
+      mtg.agenda ? `<b>Agenda:</b> ${esc(mtg.agenda)}` : ''
+    ].filter(Boolean).join(' &nbsp;·&nbsp; ');
+    $('meetingInviteSummary').innerHTML = `<div style="font-size:12.5px;line-height:1.55;color:var(--ink-2)">${details}</div>`;
+  }
+
+  if ($('meetingInviteCounter')) {
+    $('meetingInviteCounter').textContent = allInvited ? `All Invited (${sentCount}/${totalCount})` : `Invites: ${sentCount}/${totalCount} Sent`;
+    $('meetingInviteCounter').className = `badge ${allInvited ? 'teal' : 'amber'}`;
+  }
+  if ($('sendNextInviteBtn')) {
+    $('sendNextInviteBtn').disabled = nextPendingIndex === -1;
+    $('sendNextInviteBtn').textContent = nextPendingIndex === -1 ? 'All Invited' : `Send Next Pending (#${nextPendingIndex + 1})`;
+  }
+  if ($('meetingGroupPreviewText')) {
+    $('meetingGroupPreviewText').textContent = buildMeetingInviteMessage(mtg, null);
+  }
+
+  if (rowsHost) {
+    rowsHost.replaceChildren();
+    bearers.forEach((bearer, idx) => {
+      const key = bearerInviteKey(bearer, idx);
+      const entry = invMap[key];
+      const isSent = entry?.status === 'Sent';
+      const waDigits = formatWaPhone(bearer.phone);
+      const timeBadge = isSent && entry.sentAt ? formatDisplayTime(entry.sentAt) : '';
+
+      const row = document.createElement('div');
+      row.className = `invite-member-row ${isSent ? 'is-sent' : ''}`;
+      row.innerHTML = `
+        <div class="presence-info">
+          <span class="bearer-rank">${esc(bearer.order || (idx + 1))}</span>
+          <div style="min-width:0">
+            <div style="font-weight:700;font-size:13.5px;color:var(--ink)">${esc(bearer.role)} — ${esc(bearer.name || '—')}</div>
+            <div class="muted tiny mono">${esc(bearer.phone || 'No phone number')}</div>
+          </div>
+        </div>
+        <div class="invite-row-actions">
+          <button type="button" class="invite-status-toggle ${isSent ? 'sent' : ''}" title="Click to toggle Sent / Pending">${isSent ? `Sent${timeBadge ? ' · ' + esc(timeBadge) : ''}` : 'Pending'}</button>
+          <button type="button" class="btn whatsapp invite-send-btn">${waDigits ? (isSent ? 'Resend' : 'Send') : 'No Phone'}</button>
+        </div>
+      `;
+      row.querySelector('.invite-status-toggle').onclick = () => toggleBearerInviteStatus(mtg.id, idx);
+      row.querySelector('.invite-send-btn').onclick = () => sendMeetingInviteToBearer(mtg.id, idx);
+      rowsHost.appendChild(row);
+    });
+    if (preserveScroll) rowsHost.scrollTop = prevScroll;
+  }
+}
+
+async function sendMeetingInviteToBearer(meetingId, bearerIndex) {
+  const mtg = (meetingsState.meetings || []).find(m => m.id === meetingId);
+  if (!mtg) return;
+  const bearers = committeeBearersFor(mtg.committee || OFFICIAL_UNIT_COMMITTEE_NAME);
+  const bearer = bearers[bearerIndex];
+  if (!bearer) return;
+  const waPhone = formatWaPhone(bearer.phone);
+  if (!waPhone) {
+    showToast(`Phone number is missing or invalid for ${bearer.name || bearer.role || 'member'}.`, true);
+    return;
+  }
+  const message = buildMeetingInviteMessage(mtg, bearer);
+  window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+
+  const key = bearerInviteKey(bearer, bearerIndex);
+  const nowIso = new Date().toISOString();
+  const nextInviteMap = {
+    ...(mtg.inviteStatus || {}),
+    [key]: { status: 'Sent', sentAt: nowIso, updatedAt: nowIso, role: bearer.role, name: bearer.name }
+  };
+  const nextList = meetingsState.meetings.map(m => m.id === mtg.id ? { ...m, inviteStatus: nextInviteMap, updatedAt: nowIso } : m);
+  meetingsState = meetingsNormalizeState({ version: 1, updatedAt: nowIso, meetings: nextList });
+  meetingsSaveLocal(meetingsState);
+  renderMeetingInviteModal(true);
+  await meetingsPersist(nextList, `Invite sent to ${bearer.name || bearer.role}`);
+}
+
+async function sendNextPendingInvite() {
+  const mtg = (meetingsState.meetings || []).find(m => m.id === currentInviteMeetingId);
+  if (!mtg) return;
+  const { bearers, nextPendingIndex } = meetingInviteStats(mtg);
+  if (nextPendingIndex === -1) {
+    showToast('All committee office bearers are already marked Sent.');
+    return;
+  }
+  const invMap = mtg.inviteStatus || {};
+  const validIdx = bearers.findIndex((b, idx) => invMap[bearerInviteKey(b, idx)]?.status !== 'Sent' && !!formatWaPhone(b.phone));
+  if (validIdx === -1) {
+    showToast('Remaining pending members do not have valid phone numbers.', true);
+    return;
+  }
+  await sendMeetingInviteToBearer(mtg.id, validIdx);
+}
+
+async function toggleBearerInviteStatus(meetingId, bearerIndex) {
+  const mtg = (meetingsState.meetings || []).find(m => m.id === meetingId);
+  if (!mtg) return;
+  const bearers = committeeBearersFor(mtg.committee || OFFICIAL_UNIT_COMMITTEE_NAME);
+  const bearer = bearers[bearerIndex];
+  if (!bearer) return;
+  const key = bearerInviteKey(bearer, bearerIndex);
+  const cur = mtg.inviteStatus?.[key]?.status === 'Sent';
+  const nextStatus = cur ? 'Pending' : 'Sent';
+  const nowIso = new Date().toISOString();
+  const nextInviteMap = {
+    ...(mtg.inviteStatus || {}),
+    [key]: { status: nextStatus, sentAt: nextStatus === 'Sent' ? nowIso : '', updatedAt: nowIso, role: bearer.role, name: bearer.name }
+  };
+  const nextList = meetingsState.meetings.map(m => m.id === mtg.id ? { ...m, inviteStatus: nextInviteMap, updatedAt: nowIso } : m);
+  meetingsState = meetingsNormalizeState({ version: 1, updatedAt: nowIso, meetings: nextList });
+  meetingsSaveLocal(meetingsState);
+  renderMeetingInviteModal(true);
+  await meetingsPersist(nextList, `${bearer.name || bearer.role} marked ${nextStatus}`);
+}
+
+async function resetCurrentMeetingInvites() {
+  const mtg = (meetingsState.meetings || []).find(m => m.id === currentInviteMeetingId);
+  if (!mtg) return;
+  if (!confirm(`Reset all invite statuses for "${mtg.title || 'this meeting'}" back to Pending?`)) return;
+  const nowIso = new Date().toISOString();
+  const nextList = meetingsState.meetings.map(m => m.id === mtg.id ? { ...m, inviteStatus: {}, invitesResetAt: nowIso, updatedAt: nowIso } : m);
+  meetingsState = meetingsNormalizeState({ version: 1, updatedAt: nowIso, meetings: nextList });
+  meetingsSaveLocal(meetingsState);
+  renderMeetingInviteModal(false);
+  await meetingsPersist(nextList, 'Invites reset to Pending');
+}
+
+async function copyMeetingGroupMessage(meetingId) {
+  const mtg = (meetingsState.meetings || []).find(m => m.id === meetingId);
+  if (!mtg) return;
+  const text = buildMeetingInviteMessage(mtg, null);
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+    else {
+      const area = document.createElement('textarea');
+      area.value = text; area.style.position = 'fixed'; area.style.opacity = '0';
+      document.body.appendChild(area); area.select();
+      const ok = document.execCommand('copy'); area.remove();
+      if (!ok) throw Error('Clipboard unavailable');
+    }
+    showToast('Group WhatsApp invite message copied');
+  } catch { showToast('Could not copy group message.', true); }
+}
+
+function copyCurrentMeetingGroupInvite() {
+  if (currentInviteMeetingId) copyMeetingGroupMessage(currentInviteMeetingId);
+}
+
 function renderMeetings() {
   renderMeetingsOverview();
   const grid = $('meetingsGrid');
@@ -5046,6 +5526,7 @@ function renderMeetings() {
     const totalDec = (mtg.decisions || []).length;
     const pendingDec = (mtg.decisions || []).filter(d => d.status !== 'Completed').length;
     const { bearers, present, absent } = splitMeetingAttendance(mtg);
+    const invStats = meetingInviteStats(mtg);
 
     let splitHtml = '';
     if (isCompleted) {
@@ -5054,8 +5535,8 @@ function renderMeetings() {
         : '<span class="muted tiny">No office bearers marked present yet.</span>';
       const absentPills = absent.length
         ? absent.map(b => {
-            const digits = phoneDigits(b.phone || '');
-            const waLink = /^\d{10,15}$/.test(digits)
+            const digits = formatWaPhone(b.phone);
+            const waLink = digits
               ? `<a class="att-wa-btn" href="https://wa.me/${esc(digits)}?text=${encodeURIComponent(absentFollowUpMessage(mtg, b))}" target="_blank" rel="noopener" title="Share decisions / follow up with ${esc(b.name)} on WhatsApp">${WA_ICON_SVG}</a>`
               : '';
             return `<span class="att-pill absent"><span>${esc(b.role)} — ${esc(b.name)}</span>${waLink}</span>`;
@@ -5076,6 +5557,10 @@ function renderMeetings() {
       `;
     }
 
+    const inviteBadgeHtml = invStats.allInvited
+      ? `<span class="badge teal">All Invited (${invStats.sentCount}/${invStats.totalCount})</span>`
+      : `<span class="badge amber">Invites: ${invStats.sentCount}/${invStats.totalCount} Sent</span>`;
+
     const card = document.createElement('article');
     card.className = `card meeting-card ${isCompleted ? 'is-completed' : ''}`;
     card.innerHTML = `
@@ -5090,18 +5575,23 @@ function renderMeetings() {
       </div>
       ${mtg.agenda ? `<div class="meeting-agenda-box"><strong>Agenda:</strong> ${esc(mtg.agenda)}</div>` : ''}
       <div class="member-tags" style="margin-bottom:10px">
+        ${inviteBadgeHtml}
         <span class="badge attendance-badge">Present: ${present.length}/${bearers.length} · Absent: ${absent.length}/${bearers.length}</span>
         <span class="badge ${totalDec ? 'teal' : ''}">Decisions: ${totalDec}${pendingDec ? ` (${pendingDec} Pending)` : ''}</span>
         ${mtg.nextMeeting?.date ? `<span class="badge amber">Next: ${esc(formatDisplayDate(mtg.nextMeeting.date))}</span>` : ''}
       </div>
       ${splitHtml}
       <div class="card-actions">
-        <button type="button" class="btn primary mtg-minutes">Minutes / Attendance</button>
+        <button type="button" class="btn whatsapp mtg-invite">${isCompleted ? `Invites (${invStats.sentCount}/${invStats.totalCount})` : 'Invite Members (WhatsApp)'}</button>
+        <button type="button" class="btn soft mtg-copy-group">Copy Group Message</button>
+        <button type="button" class="btn ${isCompleted ? 'primary' : ''} mtg-minutes">Minutes / Attendance</button>
         <button type="button" class="btn soft mtg-toggle">${isCompleted ? 'Reopen' : 'Mark Completed'}</button>
         <button type="button" class="btn mtg-edit">Edit</button>
         <button type="button" class="btn danger mtg-delete">Delete</button>
       </div>
     `;
+    card.querySelector('.mtg-invite').onclick = () => openMeetingInviteModal(mtg.id);
+    card.querySelector('.mtg-copy-group').onclick = () => copyMeetingGroupMessage(mtg.id);
     card.querySelector('.mtg-minutes').onclick = () => openMeetingMinutes(mtg.id);
     card.querySelector('.mtg-toggle').onclick = () => toggleMeetingStatus(mtg.id);
     card.querySelector('.mtg-edit').onclick = () => openMeetingModal(mtg.id);
@@ -5161,6 +5651,8 @@ async function saveMeetingForm(event) {
     decisions: existing?.decisions || [],
     attendees: existingAtt,
     absentMembers: existing?.absentMembers || bearers.filter(b => !existingAtt.some(a => bearerMatchesEntry(b, a))).map(b => ({ order: b.order, id: b.id, role: b.role, name: b.name, phone: b.phone })),
+    inviteStatus: existing?.inviteStatus || {},
+    invitesResetAt: existing?.invitesResetAt || '',
     nextMeeting: existing?.nextMeeting || { date: '', time: '', venue: '' },
     updatedAt: new Date().toISOString()
   };
